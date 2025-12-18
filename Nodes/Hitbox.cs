@@ -4,11 +4,13 @@ using System;
 [GlobalClass]
 public partial class Hitbox : Area2D
 {
-    public DamageInfo damageInfo;
+    
+    public DamageInfo damage_info;
+    public Node hitbox_owner;
+
+
     public override void _Ready()
     {
-        damageInfo = new DamageInfo(); 
-        CollisionLayer = 8;
-        CollisionMask = 0;
+        damage_info = new DamageInfo();
     }
 }

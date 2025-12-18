@@ -9,15 +9,19 @@ public partial class Player : CharacterBody2D
 	/// </summary>
 	
     [Export]
-	public float WalkSpeed = 300.0f;
+	public float MaxSpeed = 10.0f;
     [Export]
-    public float AirSpeed = 600.0f;
+    public float MaxAirSpeed = 20.0f;
     [Export]
-	public float JumpHeight = -400.0f;
+	public float RunMult = 1.5f;
+    [Export]
+	public float JumpSpeed = 20.0f;
     [Export(PropertyHint.Range, "1,4,1,or_greater")]
     public int MaxJumps = 1;
     [Export]
-    public float Acceleration = 10f;
+    public float Acceleration = 0.1f;
+    [Export]
+    public float Decceleration = 0.05f;
 	[Export]
 	public MovementController MovementComp;
     [Export]
@@ -47,13 +51,13 @@ public partial class Player : CharacterBody2D
         else
         {
             //If we have the movement component we initialize its data, since the data set from the editor will never change this is okay.
-            MovementComp.Initialize(WalkSpeed, AirSpeed, JumpHeight, MaxJumps, Acceleration);
+            MovementComp.Initialize(MaxSpeed, MaxAirSpeed, -JumpSpeed, MaxJumps, Acceleration, Decceleration);
         }
 
         if(PlayerID == -1)
         {
             throw new ArgumentException(
-                "You msut define a player ID", 
+                "You must define a player ID", 
                 nameof(Player));
         }
 
@@ -63,26 +67,30 @@ public partial class Player : CharacterBody2D
     public override void _Process(double delta)
     {
         base._Process(delta);
-         
-        int inputDir = 0;
-        if (Input.IsActionPressed("Left"))
-            inputDir = -1;
-        if (Input.IsActionPressed("Right"))
-            inputDir = 1;
 
-        MovementComp._MoveDirection = new Vector2(inputDir, 0);
+        //Vector2 input_dir = Input.GetVector("Left", "Right", "Up", "Down");
+        float input_dir = Input.GetAxis("Left", "Right");
 
-        if (Input.IsActionJustPressed("Up"))
+        MovementComp.MoveDirection.X = input_dir;
+
+        if (Input.IsActionJustPressed("Up") || Input.IsActionPressed("Up"))
         {
             MovementComp.ProcessJump();
         }
-
-        Position += MovementComp.Velocity;
     }
 
     public override void _PhysicsProcess(double delta)
 	{
-        
+        Velocity = MovementComp.Velocity;
+
+        MoveAndSlide();
+
+        if (IsOnFloor())
+        {
+            MovementComp.Grounded = true;
+            MovementComp.Velocity.Y = 0;
+        }
+            
 	}
 
     //All status effects are timed, and eventually decay.

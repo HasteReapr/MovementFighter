@@ -7,7 +7,7 @@ public partial class HealthComponent : Node
     /// <summary>
     /// This is divided by 100, since dealing with floats is fucking stupid, and I only need a precision value of 2.
     /// </summary>
-    [Export(PropertyHint.Range, "10000,20000,500,or_greater,or_less")]
+    [Export(PropertyHint.Range, "7500,15000,500,or_greater,or_less")]
     public int Health = 10000;
     /// <summary>
     /// This is how much of damage you take, 1 is 100%, 0.5 is 50% etc.
@@ -27,18 +27,19 @@ public partial class HealthComponent : Node
     private int _GhostHealth;
     private double _GhostInflictTime;
 
-    public void TakeDamage(int damageAmount)
+    public void TakeDamage(DamageInfo damage_info)
     {
         if (_CanDebuff)
         {
-
+            InflictDebuff(damage_info.debuff);
         }
         //If we can not be hurt jump out.
         if (!_CanHurt) { return; }
-        Health -= damageAmount;
+
+        Health -= damage_info.damage;
     }
 
-    private void InflictDebuff()
+    private void InflictDebuff(StatusEffect debuff)
     {
 
     }

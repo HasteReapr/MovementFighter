@@ -4,11 +4,13 @@ public class DamageInfo
 {
 	public int damage;
 	public bool crit;
-	public Player inflictor;
+    public Player inflictor;
+	public Player victim;
 	public Vector2 position;
 	public Vector2 force;
 	public bool rejected;
-	public bool canRejectForce; 
+	public bool canRejectForce;
+	public StatusEffect debuff;
 
 	///<summary>
 	///	When the player gets hit, we want to do a couple of things.
