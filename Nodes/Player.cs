@@ -71,8 +71,6 @@ public partial class Player : CharacterBody2D
         //Vector2 input_dir = Input.GetVector("Left", "Right", "Up", "Down");
         float input_dir = Input.GetAxis("Left", "Right");
 
-        MovementComp.MoveDirection.X = input_dir;
-
         if (Input.IsActionJustPressed("Up") || Input.IsActionPressed("Up"))
         {
             MovementComp.ProcessJump();
@@ -89,8 +87,7 @@ public partial class Player : CharacterBody2D
         {
             MovementComp.Grounded = true;
             MovementComp.Velocity.Y = 0;
-        }
-            
+        } 
 	}
 
     //All status effects are timed, and eventually decay.

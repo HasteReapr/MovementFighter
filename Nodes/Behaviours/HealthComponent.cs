@@ -39,6 +39,15 @@ public partial class HealthComponent : Node
         Health -= damage_info.damage;
     }
 
+    public void TakeDamageInfo(DamageInfo damage_info)
+    {
+        //We receive TakeDamage from the Hurtbox component, and we need to verify that it is actually able to happen.
+
+        //If everything is validated, we take damage. For now this is just a true and will always take damage, but things like multiple hurtboxes being hit, invuln frames etc.
+        if(true)
+            TakeDamage(damage_info);
+    }
+
     private void InflictDebuff(StatusEffect debuff)
     {
 
