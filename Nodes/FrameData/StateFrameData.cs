@@ -1,9 +1,7 @@
 ﻿using Godot;
-using Godot.Collections;
+using Godot.NativeInterop;
 using System.Collections.Generic;
 using System.Linq;
-using System.Security;
-
 namespace Scripts.Nodes.FrameData
 {
     [Tool, GlobalClass]
@@ -20,6 +18,9 @@ namespace Scripts.Nodes.FrameData
         [ExportToolButton("Create Hurtbox", Icon = "Skeleton2D")]
         public Callable createHurtbox => Callable.From(CreateHurtbox);
         
+        [ExportToolButton("Create Frame Info", Icon = "CryptoKey")]
+        public Callable createFrameInfo => Callable.From(CreateFrameDataOnThisFrame);
+        
         [ExportToolButton("Clear Frame Data", Icon = "Remove")]
         public Callable clearFrameData => Callable.From(ClearFrameData);
         
@@ -28,23 +29,56 @@ namespace Scripts.Nodes.FrameData
         [Export]
         public AnimationPlayer animation_player;
 
-        public List<FrameData> frameData;
+        public Dictionary<int, FrameData> frameData;
 
         private uint CollisionLayer = 4 | 8;
 
         public override void _Ready()
         {
-            frameData = new List<FrameData>();
-
             if (Engine.IsEditorHint())
             {
-
+                if(frameData == null)
+                {
+                    GD.Print("The frame data is null! Creating new frame data...");
+                    frameData = new Dictionary<int, FrameData>();
+                }
                 UpdateConfigurationWarnings();
+            }
+        }
+
+        private void CreateFrameDataOnThisFrame()
+        {
+            int currentFrame = (int)(animation_player.CurrentAnimationPosition * 10);
+
+            if (!frameData.ContainsKey(currentFrame))
+            {
+                // If the current dictionary value is null we set up things, if not then we just ignore this.
+                GD.Print($"Creating data for this frame {currentFrame}!");
+                FrameData data = new FrameData();
+
+                frameData.Add(currentFrame, data);
+            }
+            else
+            {
+                GD.Print($"There's already data for this frame : {currentFrame}!");
             }
         }
 
         private void CreateHitbox()
         {
+            int currentFrame = (int)(animation_player.CurrentAnimationPosition * 10);
+            if (!frameData.ContainsKey(currentFrame))
+            {
+                GD.Print($"You need to create data for this frame [{currentFrame}] first!");
+                return;
+            }
+            //If we have a hitbnox in this frame already, we break out to avoid making mulitple hitboxes per frame.
+            else if (frameData[currentFrame].hitbox != null)
+            {
+                GD.Print($"There is already a hitbox for this frame : {currentFrame}!");
+                return;
+            }
+
             GD.Print("Creating a new hitbox");
             //This is for setting up the undo/redo to be able to quickly undo adding a hitbox.
             //var undo_redo = EditorInterface.Singleton.GetEditorUndoRedo();
@@ -60,11 +94,11 @@ namespace Scripts.Nodes.FrameData
             hitbox.CollisionLayer = CollisionLayer;
             hitbox.CollisionMask = CollisionLayer;
             
-            CollisionShape2D hitboxCollision = new CollisionShape2D();
-            hitboxCollision.Name = "HBC";
-            hitboxCollision.Shape = new CapsuleShape2D();
-            hitboxCollision.DebugColor = new Color(1, 0, 0, 0.5f);
-            hitboxCollision.Rotation = Mathf.DegToRad(90);
+            CollisionPolygon2D hitboxCollision = new CollisionPolygon2D();
+            hitboxCollision.Name = "Hitbox Shape";
+            float size = 8.0f;
+            Vector2[] shape = [new Vector2(-size, -size), new Vector2(-size, size), new Vector2(size, size), new Vector2(size, -size)];
+            hitboxCollision.Polygon = shape;
         
             hitbox.AddChild(hitboxCollision);
 
@@ -72,25 +106,25 @@ namespace Scripts.Nodes.FrameData
             
             hitbox.Owner = GetTree().EditedSceneRoot;
             hitboxCollision.Owner = GetTree().EditedSceneRoot;
-            
-            int currentFrame = (int)(animation_player.CurrentAnimationPosition * 10);
-            GD.Print($"On frame {currentFrame}");
 
-            //If the frame we are trying to put information into is null, we create the frame, otherwise we just insert the data.
-            if (frameData.ElementAt(currentFrame) == null)
-            {
-                frameData[currentFrame] = new FrameData();
-                frameData[currentFrame].hitboxes = new List<Hitbox>();
-                frameData[currentFrame].hurtboxes = new List<Hurtbox>();
-            }
-            else
-            {
-                frameData[currentFrame].hitboxes.Add(hitbox);
-            }
+            frameData[currentFrame].hitbox = hitbox;
         }
         
         private void CreateHurtbox()
         {
+            int currentFrame = (int)(animation_player.CurrentAnimationPosition * 10);
+            if (!frameData.ContainsKey(currentFrame))
+            {
+                GD.Print($"You need to create data for this frame [{currentFrame}] first!");
+                return;
+            }
+            //If we have a hurtbox in this frame already, we break out to avoid making mulitple hitboxes per frame.
+            else if (frameData[currentFrame].hurtbox != null)
+            {
+                GD.Print($"There is already a hurtbox for this frame : {currentFrame}!");
+                return;
+            }
+
             GD.Print("Creating a new hurtbox");
             //This is for setting up the undo/redo to be able to quickly undo adding a hitbox.
             //var undo_redo = EditorInterface.Singleton.GetEditorUndoRedo();
@@ -101,13 +135,13 @@ namespace Scripts.Nodes.FrameData
 
             hurtbox.CollisionLayer = CollisionLayer;
             hurtbox.CollisionMask = CollisionLayer;
-            
 
-            CollisionShape2D hurtboxCollision = new CollisionShape2D();
-            hurtboxCollision.Name = "HBC";
-            hurtboxCollision.Shape = new CapsuleShape2D();
-            hurtboxCollision.DebugColor = new Color(0, 0.598f, 0.59f, 0.5f);
-            hurtboxCollision.Rotation = Mathf.DegToRad(90);
+
+            CollisionPolygon2D hurtboxCollision = new CollisionPolygon2D();
+            hurtboxCollision.Name = "Hitbox Shape";
+            float size = 8.0f;
+            Vector2[] shape = [new Vector2(-size, -size), new Vector2(-size, size), new Vector2(size, size), new Vector2(size, -size)];
+            hurtboxCollision.Polygon = shape;
 
             hurtbox.AddChild(hurtboxCollision);
 
@@ -140,8 +174,7 @@ namespace Scripts.Nodes.FrameData
 
     internal class FrameData
     {
-        public List<Hitbox> hitboxes;
-        public List<Hurtbox> hurtboxes;
-        public int frame;
+        public Hitbox hitbox = null;
+        public Hurtbox hurtbox = null;
     }
 }

@@ -5,14 +5,10 @@ using System;
 public partial class Hurtbox : Area2D
 {
     public Node hurtbox_owner;
-    [Export]
     public HealthComponent health_component;
 
     public override void _Ready()
-    {
-        hurtbox_owner = health_component.Body;
-        
-
+    {   
         Connect("area_entered", new Callable(this, "AreaIntersected"));
     }
 
